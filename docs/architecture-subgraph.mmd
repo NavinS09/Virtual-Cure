@@ -1,0 +1,96 @@
+%% VirtualCure — System Architecture Subgraph
+%% Render with Mermaid Live Editor, GitHub, or any Mermaid-compatible viewer.
+
+flowchart TB
+    subgraph Client["Frontend — React (port 3000)"]
+        direction TB
+        SignIn["SignIn<br/>/pages/authentication/sign-in"]
+        Presentation["Presentation Dashboard<br/>/home"]
+        UserSelection["UserSelection<br/>/user-selection"]
+        InitialDiagnosis["InitialDiagnosis<br/>/diagnosis"]
+        DrugSimPage["DrugSimulation<br/>/drug-simulation"]
+        Summary["Summary<br/>/summary"]
+        Navbar["Navbar"]
+        LocalStorage[("localStorage<br/>userData · diagnosisData")]
+        DrugJSON[("public/drug_data.json")]
+
+        SignIn --> Presentation
+        Presentation --> UserSelection
+        UserSelection -->|"store patient info"| LocalStorage
+        UserSelection --> InitialDiagnosis
+        InitialDiagnosis -->|"POST /diagnose"| API
+        InitialDiagnosis --> DrugSimPage
+        DrugSimPage -->|"load drug catalog"| DrugJSON
+        DrugSimPage -->|"POST /drug-simulation"| API
+        DrugSimPage --> Summary
+        Navbar --- UserSelection
+        Navbar --- InitialDiagnosis
+        Navbar --- DrugSimPage
+        Navbar --- Summary
+    end
+
+    subgraph API["Backend — FastAPI (port 8000)"]
+        direction TB
+        Main["main.py<br/>Virtual Cure API"]
+        DiagnoseEP["POST /diagnose"]
+        DrugSimEP["POST /drug-simulation"]
+        SimRouter["routes/simulations.py<br/>POST /simulate/"]
+        PatientRouter["routes/patients.py<br/>GET/POST /patients"]
+        BioGPTRouter["routes/biogpt.py<br/>POST /biogpt"]
+
+        Main --> DiagnoseEP
+        Main --> DrugSimEP
+        Main --> SimRouter
+        Main -.->|"not mounted in main"| PatientRouter
+        Main -.->|"not mounted in main"| BioGPTRouter
+    end
+
+    subgraph Services["Backend Services"]
+        direction TB
+        BioGPTSvc["services/biogpt_service.py<br/>BioGPTModel"]
+        SimSvc["services/simulation_service.py"]
+        PatientSvc["services/patient_service.py"]
+        Storage["utils/storage.py"]
+        Logger["utils/logger.py"]
+        PatientJSON[("VirtualCure/data/patients.json")]
+
+        SimRouter --> SimSvc
+        SimSvc --> BioGPTSvc
+        DrugSimEP --> BioGPTSvc
+        PatientRouter --> PatientSvc
+        PatientSvc --> Storage
+        PatientSvc --> Logger
+        Storage --> PatientJSON
+        BioGPTRouter --> BioGPTSvc
+    end
+
+    subgraph External["External AI Providers"]
+        Groq["Groq API<br/>llama-3.3-70b-versatile"]
+        HuggingFace["Hugging Face<br/>microsoft/BioGPT"]
+    end
+
+    subgraph DevOps["Deployment & CI"]
+        Docker["Dockerfile<br/>python:3.10 · uvicorn"]
+        GHA["GitHub Actions<br/>backend-ci · frontend-ci · docker-build"]
+    end
+
+    DiagnoseEP -->|"OpenAI-compatible chat"| Groq
+    BioGPTSvc --> HuggingFace
+
+    API --> Services
+    Client -->|"Axios · CORS *"| API
+
+    Docker --> API
+    GHA --> Docker
+
+    classDef frontend fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef backend fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+    classDef external fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef storage fill:#f3e5f5,stroke:#7b1fa2,color:#4a148c
+    classDef devops fill:#eceff1,stroke:#546e7a,color:#263238
+
+    class SignIn,Presentation,UserSelection,InitialDiagnosis,DrugSimPage,Summary,Navbar frontend
+    class Main,DiagnoseEP,DrugSimEP,SimRouter,PatientRouter,BioGPTRouter,BioGPTSvc,SimSvc,PatientSvc,Storage,Logger backend
+    class Groq,HuggingFace external
+    class LocalStorage,DrugJSON,PatientJSON storage
+    class Docker,GHA devops

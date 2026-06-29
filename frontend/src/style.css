@@ -1,0 +1,20 @@
+button {
+  color: #fff !important;
+}
+
+#root .MuiContainer-root {
+  max-width: none !important;
+}
+
+.print-icon:hover {
+  color: red;
+}
+
+.print-report .re-diagnoise-btn,
+.print-report .print-icon {
+  display: none;
+}
+
+.print-report .summary-btn {
+  background-color: transparent !important;
+}

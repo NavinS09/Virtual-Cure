@@ -10,7 +10,7 @@ from routes import simulations
 load_dotenv()
 
 # Set Groq API key
-GROQ_API_KEY = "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"
+GROQ_API_KEY = ""
 MODEL_NAME = "llama-3.3-70b-versatile"  
 biogpt_model = BioGPTModel()
 
